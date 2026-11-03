@@ -1,46 +1,63 @@
-
 # Created by Patrick Schneider on 05.12.2016.
-# Copyright (c) 2016,2020 MeetNow! GmbH
+# Copyright (c) 2016,2020,2026 MeetNow! GmbH
 
-defmodule Snowflakex.Mixfile do
+defmodule Snowflakex.MixProject do
   use Mix.Project
+
+  @version "1.2.0"
+  @source_url "https://github.com/meetnow/snowflakex"
 
   def project do
     [
       app: :snowflakex,
-      version: "1.1.1",
-      description: "A service for generating unique ID numbers at high scale with some simple guarantees",
-      elixir: "~> 1.5",
-      build_embedded: Mix.env == :prod,
-      start_permanent: Mix.env == :prod,
-      package: package(),
+      version: @version,
+      elixir: "~> 1.15",
+      start_permanent: Mix.env() == :prod,
       deps: deps(),
 
+      # Hex
+      description:
+        "A service for generating unique ID numbers at high scale with some simple guarantees",
+      package: package(),
+
+      # Docs
       name: "Snowflakex",
-      source_url: "https://github.com/meetnow/snowflakex",
-      homepage_url: "https://github.com/meetnow/snowflakex",
-      docs: [main: "readme", extras: ["README.md"]]
+      source_url: @source_url,
+      homepage_url: @source_url,
+      docs: docs()
     ]
   end
 
   def application do
     [
-      mod: {Snowflakex, []},
+      mod: {Snowflakex.Application, []},
       extra_applications: [:logger]
     ]
   end
 
   defp deps do
     [
-      {:ex_doc, ">= 0.0.0", only: :dev}
+      {:ex_doc, "~> 0.40", only: :dev, runtime: false}
     ]
   end
 
   defp package do
     [
-      maintainers: ["Patrick Schneider <patrick.schneider@meetnow.eu>"],
-      licenses: ["Apache 2.0"],
-      links: %{"GitHub" => "https://github.com/meetnow/snowflakex"}
+      licenses: ["Apache-2.0"],
+      links: %{
+        "GitHub" => @source_url,
+        "Changelog" => "https://hexdocs.pm/snowflakex/changelog.html"
+      },
+      files: ~w(lib .formatter.exs mix.exs README.md CHANGELOG.md LICENSE)
+    ]
+  end
+
+  defp docs do
+    [
+      main: "readme",
+      source_ref: "v#{@version}",
+      extras: ["README.md", "CHANGELOG.md", "LICENSE"],
+      skip_undefined_reference_warnings_on: ["CHANGELOG.md"]
     ]
   end
 end

@@ -1,9 +1,64 @@
 # Snowflakex
 
+[![CI](https://github.com/meetnow/snowflakex/actions/workflows/ci.yml/badge.svg)](https://github.com/meetnow/snowflakex/actions/workflows/ci.yml)
+[![Hex.pm Version](https://img.shields.io/hexpm/v/snowflakex.svg)](https://hex.pm/packages/snowflakex)
+[![Hex Docs](https://img.shields.io/badge/hex-docs-lightgreen.svg)](https://hexdocs.pm/snowflakex/)
+[![Hex.pm Downloads](https://img.shields.io/hexpm/dt/snowflakex.svg)](https://hex.pm/packages/snowflakex)
+[![License](https://img.shields.io/hexpm/l/snowflakex.svg)](https://github.com/meetnow/snowflakex/blob/master/LICENSE)
+
 Snowflakex (pronounced "snowflakes") is a service for generating unique ID
 numbers at high scale with some simple guarantees.
 
-It is directly modeled after Twitter's Snowflake specification.
+It is directly modeled after
+[Twitter's Snowflake](https://github.com/twitter-archive/snowflake/tree/snowflake-2010).
+
+## Installation
+
+Add `snowflakex` to your list of dependencies in `mix.exs`:
+
+```elixir
+def deps do
+  [
+    {:snowflakex, "~> 1.2"}
+  ]
+end
+```
+
+Then configure a machine id between `0` and `1023` that is unique for every
+node generating IDs, for example in `config/runtime.exs`:
+
+```elixir
+config :snowflakex, machine_id: 123
+```
+
+The application refuses to start without a valid machine id.
+
+## Usage
+
+```elixir
+iex> Snowflakex.new()
+{:ok, 1234567890123456789}
+```
+
+`Snowflakex.new/0` returns either `{:ok, snowflake}` or `{:error, message}`,
+where the latter only occurs when the system clock moved backwards.
+
+```elixir
+iex> Snowflakex.new!()
+1234567890123456789
+```
+
+`Snowflakex.new!/0` returns the snowflake directly or raises a
+`Snowflakex.ClockError` holding the error message and the remaining time in
+milliseconds.
+
+```elixir
+iex> Snowflakex.decompose(4_194_476_039)
+%{timestamp: 1_480_927_902_749, machine_id: 42, sequence: 7}
+```
+
+`Snowflakex.decompose/1` splits a snowflake into its components. The
+timestamp is given in milliseconds since the Unix epoch.
 
 ## Requirements
 
@@ -19,9 +74,10 @@ generating IDs should not have to coordinate with each other.
 
 ### (Roughly) Time Ordered
 
-We can guarantee, that the ID numbers will be k-sorted (references:
-http://portal.acm.org/citation.cfm?id=70413.70419 and http://portal.acm.org/citation.cfm?id=110778.110783)
-within a reasonable bound (we're promising 1s, but shooting for 10's of ms).
+We can guarantee that the ID numbers will be
+k-sorted (see [here](https://dl.acm.org/citation.cfm?id=70413.70419) and
+[here](https://dl.acm.org/citation.cfm?id=110778.110783)) within a reasonable
+bound (we're promising 1s, but shooting for 10's of ms).
 
 ### Directly Sortable
 
@@ -31,7 +87,7 @@ This sorting should be the above ordering.
 ### Compact
 
 There are many otherwise reasonable solutions to this problem that require
-128-bit numbers. To accomodate most systems, we keep our IDs under 64 bits.
+128-bit numbers. To accommodate most systems, we keep our IDs under 64 bits.
 
 ### Highly Available
 
@@ -39,54 +95,27 @@ The ID generation scheme should be at least as available as the related services
 
 ## Solution
 
-* The ID numbers are 64-bit integers composed of:
-    * Unused sign bit kept at 0
-    * Timestamp - 41 bits (millisecond precision with a custom epoch gives us 69 years)
-    * Configured machine id - 10 bits - gives us up to 1024 machines
-    * Sequence number - 12 bits - rolls over every 4096 per machine (with protection to avoid rollover in the same ms)
+The ID numbers are 64-bit integers composed of:
+
+| Bits | Field          | Description                                                                 |
+| ---: | -------------- | --------------------------------------------------------------------------- |
+|    1 | Sign           | Unused, always `0`                                                          |
+|   41 | Timestamp      | Milliseconds since the custom epoch `2016-12-05T08:51:41.749Z`, lasting 69 years |
+|   10 | Machine id     | Configured per node, allowing up to 1024 machines                           |
+|   12 | Sequence       | Rolls over every 4096 IDs per machine, with protection against rolling over within the same millisecond |
 
 ## System Clock Dependency
 
 You should use NTP to keep your system clock accurate. Snowflakex protects from
 non-monotonic clocks, i.e. clocks that run backwards. If your clock is running
-fast and NTP tells it to repeat a few milliseconds, snowflakex will refuse to
-generate ids until a time that is after the last time we generated an id. Even
-better, run in a mode where ntp won't move the clock backwards. See
-http://wiki.dovecot.org/TimeMovedBackwards#Time_synchronization
+fast and NTP tells it to repeat a few milliseconds, Snowflakex will refuse to
+generate IDs until a time that is after the last time we generated an ID. Even
+better, run in a mode where NTP won't move the clock backwards. See
+[Dovecot's notes on time synchronization](https://doc.dovecot.org/main/core/admin/errors.html#time-moved-backwards-error)
 for tips on how to do this.
 
-## Installation
+## License
 
-The package can be installed as:
+Copyright (c) 2016 MeetNow! GmbH
 
-1. Add `snowflakex` to your list of dependencies in `mix.exs`:
-
-  ```elixir
-  def deps do
-    [{:snowflakex, "~> 1.1.1"}]
-  end
-  ```
-
-2. Configure the machine id through your `config.exs`:
-
-  ```elixir
-  config :snowflakex, machine_id: 123
-  ```
-
-## Usage
-
-The library only offers two simple calls:
-
-```elixir
-Snowflakex.new()
-```
-
-This call either returns `{:ok, snowflake}` or `{:error, errormessage}` where
-the latter only occurs when the system clock moved backwards.
-
-```elixir
-Snowflakex.new!()
-```
-
-This call will either return the snowflake directly or raise a Snowflakex.ClockError
-with the error message and remaining time.
+Licensed under the [Apache License, Version 2.0](LICENSE).
