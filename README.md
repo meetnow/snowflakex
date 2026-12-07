@@ -19,7 +19,7 @@ Add `snowflakex` to your list of dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:snowflakex, "~> 1.2"}
+    {:snowflakex, "~> 1.3"}
   ]
 end
 ```
