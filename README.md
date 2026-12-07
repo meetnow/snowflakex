@@ -60,6 +60,37 @@ iex> Snowflakex.decompose(4_194_476_039)
 `Snowflakex.decompose/1` splits a snowflake into its components. The
 timestamp is given in milliseconds since the Unix epoch.
 
+### Time ranges
+
+An ID contains its creation time, so a time range maps to an ID range, for
+example to query or partition a table by its ID alone:
+
+```elixir
+iex> from = ~U[2024-01-01 00:00:00Z]
+iex> to = ~U[2024-02-01 00:00:00Z]
+iex> Snowflakex.lower_bound(from)
+935914051211362304
+iex> Snowflakex.lower_bound(to)
+947148075044962304
+```
+
+`Snowflakex.lower_bound/1` is the first possible ID of a millisecond (machine
+id `0`, sequence `0`) and `Snowflakex.upper_bound/1` the last possible one
+(maximum machine id and sequence). The IDs created in `[from, to)` are
+therefore those with `id >= lower_bound(from) and id < lower_bound(to)`. Both
+accept a `DateTime` or milliseconds since the Unix epoch and raise for times
+before the Snowflakex epoch or beyond its 41 bits.
+
+```elixir
+iex> Snowflakex.timestamp(id)
+1_480_927_902_749
+iex> Snowflakex.to_datetime(id)
+~U[2016-12-05 08:51:42.749Z]
+```
+
+`Snowflakex.timestamp/1` and `Snowflakex.to_datetime/1` return the creation
+time of an ID.
+
 ## Requirements
 
 ### Performance
